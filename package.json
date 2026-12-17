@@ -1,0 +1,67 @@
+{
+  "name": "simutac",
+  "productName": "SimuTAC",
+  "version": "1.0.0",
+  "description": "Simulador docente de consola de TC (tomografía computarizada) con contraste: supuestos prácticos, laboratorio, teoría y evaluación del alumnado.",
+  "main": "electron/main.js",
+  "author": "Jaume Mont López",
+  "license": "CC-BY-NC-SA-4.0",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "^45.8.1",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "es.docencia.simutac",
+    "productName": "SimuTAC",
+    "copyright": "Uso docente. Interfaz inspirada en el flujo de trabajo de consolas GE; no afiliado a GE HealthCare.",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "app/**/*",
+      "electron/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "artifactName": "SimuTAC-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "SimuTAC",
+      "installerLanguages": [
+        "es_ES"
+      ],
+      "language": "3082"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "releaseType": "release"
+      }
+    ]
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/j4um3t/SimuTAC.git"
+  },
+  "homepage": "https://github.com/j4um3t/SimuTAC"
+}

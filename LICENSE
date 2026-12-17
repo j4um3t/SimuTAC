@@ -1,0 +1,16 @@
+SimuTAC · Simulador docente de consola de TC
+Copyright (c) 2026 Jaume Mont López
+
+Esta obra está bajo una licencia Creative Commons Atribución-NoComercial-CompartirIgual 4.0 Internacional
+(CC BY-NC-SA 4.0).
+
+Puedes copiarla, redistribuirla y adaptarla siempre que:
+  - Atribución: cites la autoría y enlaces a la licencia, indicando si has hecho cambios.
+  - NoComercial: no la uses con fines comerciales.
+  - CompartirIgual: si la adaptas, distribuyas tu versión con esta misma licencia.
+
+Texto legal completo: https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode.es
+Resumen: https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es
+
+Los componentes de terceros incluidos en el instalador (Electron, Chromium y otros) conservan sus propias licencias.
+Interfaz inspirada en el flujo de trabajo de consolas GE; no afiliado a GE HealthCare. Uso docente.

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'">
+  <title>SimuTAC · Simulador de consola de TC</title>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <header id="topnav" class="topnav hidden">
+    <a class="brand" href="#inicio"><span class="ring"></span><b>SimuTAC</b><small>Consola de TC · docencia</small></a>
+    <nav class="nav">
+      <a href="#inicio" data-r="inicio">Inicio</a>
+      <a href="#supuestos" data-r="supuestos">Supuestos</a>
+      <a href="#laboratorio" data-r="laboratorio">Laboratorio</a>
+      <a href="#teoria" data-r="teoria">Teoría</a>
+      <a href="#autoevaluacion" data-r="autoevaluacion">Autoevaluación</a>
+      <a href="#progreso" data-r="progreso">Mi progreso</a>
+      <a href="#profesor" data-r="profesor">Profesor</a>
+      <a href="#acerca" data-r="acerca">Acerca de</a>
+    </nav>
+    <div id="userbadge" class="userbadge"></div>
+  </header>
+  <div id="app"></div>
+  <footer class="appfoot"><span id="footer-note"></span></footer>
+
+  <script src="js/core.js"></script>
+  <script src="js/physics.js"></script>
+  <script src="js/body3d.js"></script>
+  <script src="js/phantom.js"></script>
+  <script src="js/cases.js"></script>
+  <script src="js/sim-core.js"></script>
+  <script src="js/sim-steps1.js"></script>
+  <script src="js/sim-steps2.js"></script>
+  <script src="js/sim-steps3.js"></script>
+  <script src="js/sim-viewer.js"></script>
+  <script src="js/lab.js"></script>
+  <script src="js/content.js"></script>
+  <script src="js/questions.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
