@@ -1,5 +1,5 @@
 # Construye el instalador de Windows (.exe, NSIS) y lo publica como Release de GitHub
-# cada vez que se sube una etiqueta de versión (por ejemplo: git tag v1.0.0 && git push --tags).
+# cada vez que se sube una etiqueta de versión (por ejemplo: git tag v1.0.1 && git push origin v1.0.1).
 name: Instalador Windows
 on:
   push:
@@ -16,7 +16,16 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
-      - name: Construir y publicar el instalador
-        run: npx electron-builder --win nsis --x64 --publish always
+      - name: Construir el instalador
+        run: npx electron-builder --win nsis --x64 --publish never
+      - name: Guardar el instalador como artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: SimuTAC-instalador
+          path: dist/SimuTAC-Setup-*.exe
+      - name: Publicar la Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: gh release create "$GITHUB_REF_NAME" dist/SimuTAC-Setup-*.exe --title "SimuTAC ${GITHUB_REF_NAME#v}" --notes-file .github/release-notes.md
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}

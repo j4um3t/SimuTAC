@@ -51,13 +51,7 @@
         "es_ES"
       ],
       "language": "3082"
-    },
-    "publish": [
-      {
-        "provider": "github",
-        "releaseType": "release"
-      }
-    ]
+    }
   },
   "repository": {
     "type": "git",
