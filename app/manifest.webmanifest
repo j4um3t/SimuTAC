@@ -1,0 +1,16 @@
+{
+  "name": "SimuTAC · Simulador de consola de TC",
+  "short_name": "SimuTAC",
+  "description": "Simulador docente de consola de TC con contraste: supuestos prácticos, laboratorio, teoría y evaluación.",
+  "lang": "es",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0d1620",
+  "theme_color": "#0d1620",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

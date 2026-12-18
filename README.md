@@ -19,10 +19,25 @@ Simulador de la sala de control de un TC para el ciclo de **Técnico Superior en
 - **Autoevaluación** tipo test.
 - **Evaluación**: cada técnico se identifica con su nombre y sus resultados se guardan en el equipo. Puede exportarlos en un archivo firmado, y el profesorado los importa en la vista «Profesor».
 
-## Instalar (Windows)
+## Usar SimuTAC
 
-1. Descarga `SimuTAC-Setup-x.y.z.exe` de la página **Releases** del repositorio.
-2. Ejecútalo y sigue el asistente. Si Windows SmartScreen avisa de que el instalador no está firmado, pulsa **Más información → Ejecutar de todas formas**.
+### En el navegador (recomendado)
+
+Abre **https://j4um3t.github.io/SimuTAC/** con Chrome o Edge. No hace falta instalar nada ni tener permisos de administrador.
+
+- Para tenerlo como una aplicación más, pulsa **⤓ Instalar SimuTAC**: aparece abajo a la derecha, o en el icono de instalar de la barra de direcciones. Se añade al menú Inicio y funciona sin conexión.
+- Los resultados de cada técnico se guardan en ese navegador. El alumno los exporta desde «Mi progreso» para entregarlos al profesor.
+
+### Instalador de Windows (.exe)
+
+En la página **Releases** está `SimuTAC-Setup-x.y.z.exe`. El instalador no lleva firma digital, así que Windows lo trata como de «editor desconocido»:
+
+1. **Al descargarlo**, si el navegador lo bloquea:
+   - En Edge: abre las descargas, pulsa «…» → **Conservar** → **Mostrar más** → **Conservar de todos modos**.
+   - En Chrome: abre las descargas y elige la opción de descargar o conservar el archivo de todos modos.
+2. **Al ejecutarlo**, si aparece «Windows protegió su PC», pulsa **Más información → Ejecutar de todas formas**.
+
+En equipos gestionados (aulas, ordenadores corporativos) o con **Control inteligente de aplicaciones** activado, Windows puede bloquearlo sin ofrecer esa opción. En ese caso usa la versión del navegador.
 
 La aplicación funciona sin conexión a internet y no envía datos a ningún servidor.
 

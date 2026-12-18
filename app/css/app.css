@@ -161,3 +161,5 @@ details { background: var(--pnl); border: 1px solid var(--line); border-radius: 
 @media (max-width: 1250px) { .viewgrid { grid-template-columns: 220px 1fr; } .viewgrid > :last-child { grid-column: 1 / -1; } .acqgrid { grid-template-columns: 1fr 1fr; } .console { grid-template-columns: 1fr 250px; } }
 @media (max-width: 900px) { .cols2, .cols2.w60, .grid3, .hero, .rxgrid, .order { grid-template-columns: 1fr; } .console { grid-template-columns: 1fr; grid-template-areas: 'pbar' 'wf' 'stage' 'side' 'ctrl'; height: auto; } }
 @media print { .topnav, .appfoot, .btn, .ctrl, .wf { display: none !important; } body, .page { background: #fff; color: #000; } .pnl, .kv, details, .card { background: #fff; border-color: #999; color: #000; } .tbl th { background: #eee; color: #000; } }
+
+.pwa-install { position: fixed; right: 14px; bottom: 14px; z-index: 50; box-shadow: 0 4px 14px rgba(0,0,0,.45); }
