@@ -1,7 +1,7 @@
 /* SimuTAC · Núcleo: utilidades DOM, almacenamiento por alumno, router, modales */
 (function () {
   const ST = (window.ST = window.ST || {});
-  ST.version = '1.0.0';
+  ST.version = '1.1.0';
 
   // ---------------- DOM ----------------
   const $ = (s, r = document) => r.querySelector(s);
@@ -70,12 +70,14 @@
   ST.record = function (kind, entry) {
     const u = ST.user(); if (!u) return;
     entry = Object.assign({ id: ST.uid(), date: Date.now() }, entry);
-    u[kind].push(entry); save(); return entry;
+    (u[kind] = u[kind] || []).push(entry); save(); return entry;
   };
+  /** Archivo firmado: el profesor puede comprobar que no se ha modificado */
+  ST.signData = (data) => JSON.stringify({ data, sig: ST.hash(SALT + JSON.stringify(data)) }, null, 1);
   ST.exportUser = function (u = ST.user()) {
-    const payload = { app: 'SimuTAC', version: ST.version, exported: Date.now(), user: { nombre: u.nombre, apellidos: u.apellidos, grupo: u.grupo, dni: u.dni, created: u.created }, attempts: u.attempts, quizzes: u.quizzes, labs: u.labs, sessions: u.sessions };
-    const body = JSON.stringify(payload);
-    return JSON.stringify({ data: payload, sig: ST.hash(SALT + body) }, null, 1);
+    const exams = (u.exams || []).map((e) => ({ date: e.date, code: e.code, title: e.title, estado: e.estado, intento: e.intento }));
+    const payload = { app: 'SimuTAC', version: ST.version, exported: Date.now(), user: { nombre: u.nombre, apellidos: u.apellidos, grupo: u.grupo, dni: u.dni, created: u.created }, attempts: u.attempts, quizzes: u.quizzes, labs: u.labs, libre: u.libre || [], exams, sessions: u.sessions };
+    return ST.signData(payload);
   };
   ST.verifyImport = function (text) {
     const o = JSON.parse(text);

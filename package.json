@@ -1,7 +1,7 @@
 {
   "name": "simutac",
   "productName": "SimuTAC",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Simulador docente de consola de TC (tomografía computarizada) con contraste: supuestos prácticos, laboratorio, teoría y evaluación del alumnado.",
   "main": "electron/main.js",
   "author": "Jaume Mont López",

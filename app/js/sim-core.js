@@ -20,10 +20,11 @@
 
   // ---------------- Estado del caso ----------------
   SIM.newRun = function (caseId, mode) {
-    const c = ST.caseById(caseId);
+    const c = typeof caseId === 'object' ? caseId : ST.caseById(caseId);
     const P = c.patient;
+    mode = c.sandbox ? 'libre' : mode || (ST.db.settings && ST.db.settings.mode) || 'guiado';
     const run = {
-      caseId, case: c, mode: mode || (ST.db.settings && ST.db.settings.mode) || 'guiado', started: Date.now(), step: 0, items: [], log: [], seed: (Date.now() % 100000) + 7,
+      caseId: c.id, case: c, mode, stepList: SIM.stepsFor(c, mode), started: Date.now(), step: 0, items: [], log: [], seed: (Date.now() % 100000) + 7,
       s: {
         request: Object.assign({}, c.request), interview: [], decisions: {}, metalRemoved: [], oral: 'none', rectal: 'none', co2: false,
         reg: { id: P.nhc, nombre: `${P.ap1} ${P.ap2}, ${P.nombre}`, fnac: c.request.fnac || P.fnac, nhc: c.request.nhc || P.nhc, sexo: P.sexo, peso: P.peso, talla: P.talla },
@@ -35,8 +36,18 @@
       },
     };
     run.s.pos.offset = Math.max(-90, Math.min(-40, run.s.pos.offset));
+    if (mode === 'autonomo') SIM.autoInit(run);
     return run;
   };
+  /** Pasos de una sesión: los 11 del supuesto o, en la sala libre, solo los técnicos (y la puesta en marcha si el equipo no está listo) */
+  SIM.stepsFor = function (c, mode) {
+    if (!c.sandbox) return SIM.stepList;
+    const sh = ST.shift(), ids = ['paciente', 'via', 'posicion', 'scout', 'scanrx', 'contraste', 'adquisicion', 'imagenes'];
+    if (!sh.on || sh.cold || !sh.cal) ids.unshift('equipo');
+    const sub = { paciente: ['Protocolo', 'Exploración y paciente'], imagenes: ['Imágenes', 'Visor y posprocesado'] };
+    return ids.map((id) => { const b = SIM.stepList.find((x) => x.id === id); return sub[id] ? { id, label: sub[id][0], sub: sub[id][1] } : b; });
+  };
+  SIM.modeLabel = { guiado: 'Guiado (corrección por pasos)', examen: 'Examen (corrección al final)', autonomo: 'Autónomo (orden libre, corrección al final)', libre: 'Sala libre (sin nota)' };
 
   // ítems de evaluación: ok puede ser booleano o 0..1
   SIM.add = function (run, step, ra, ce, ok, text, opt = {}) {
@@ -289,22 +300,26 @@
     const run = SIM.newRun(caseId, mode);
     SIM.run = run;
     SIM.mount(run);
-    ST.setLeaveGuard((to) => { if (SIM.run === run && !run.finished) { if (!confirm('Si sales ahora se perderá este caso (no se guardará la nota). ¿Salir?')) { history.replaceState(null, '', '#caso/' + caseId); return false; } } SIM.run = null; return true; });
+    const back = run.case.sandbox ? '#libre' : '#caso/' + run.caseId;
+    const msg = run.case.sandbox ? 'Si sales ahora se perderá esta exploración. ¿Salir?' : 'Si sales ahora se perderá este caso (no se guardará la nota). ¿Salir?';
+    ST.setLeaveGuard((to) => { if (SIM.run === run && !run.finished) { if (!confirm(msg)) { history.replaceState(null, '', back); return false; } } SIM.run = null; return true; });
   };
 
   SIM.mount = function (run) {
+    ST.sound.stopAll();
     const root = clear($('#app'));
     const c = run.case, P = c.patient, u = ST.user();
     const banner = h('header', { class: 'pbar' },
       h('div', { class: 'pb-l' }, h('div', { class: 'pb-name' }, `${P.ap1.toUpperCase()} ${P.ap2.toUpperCase()}, ${P.nombre}`), h('div', { class: 'pb-sub' }, `ID ${P.nhc} · ${P.sexo === 'F' ? 'Mujer' : 'Varón'} · ${ST.age(P.fnac)} a · ${P.peso} kg · ${P.tipo}`)),
       h('div', { class: 'pb-c' }, h('div', null, h('b', null, c.request.prueba)), h('div', { class: 'pb-sub' }, `Acc. ${c.request.acc} · ${c.request.servicio} · Prioridad: ${c.request.prioridad}`)),
       h('div', { class: 'pb-r' }, h('div', { id: 'tubeheat', class: 'tube' }), h('div', { class: 'pb-sub' }, 'Técnico: ' + ST.userName(u)), h('div', { id: 'clock', class: 'clock' })));
-    const wf = h('nav', { class: 'wf' }, SIM.stepList.map((st, i) => h('div', { class: 'wf-i', id: 'wf-' + st.id }, h('span', { class: 'n' }, i + 1), h('div', null, h('b', null, st.label), h('small', null, st.sub)))),
-      h('div', { class: 'wf-mode' }, h('small', null, 'Modo: '), h('b', null, run.mode === 'guiado' ? 'Guiado (corrección por pasos)' : 'Examen (corrección al final)')));
+    const modeTag = h('div', { class: 'wf-mode' }, h('small', null, 'Modo: '), h('b', null, SIM.modeLabel[run.mode] || run.mode));
+    const wf = run.mode === 'autonomo' ? h('nav', { class: 'wf auto', id: 'autoseq' }, modeTag)
+      : h('nav', { class: 'wf' }, run.stepList.map((st, i) => h('div', { class: 'wf-i', id: 'wf-' + st.id }, h('span', { class: 'n' }, i + 1), h('div', null, h('b', null, st.label), h('small', null, st.sub)))), modeTag);
     const stage = h('main', { class: 'stage', id: 'stage' });
     const side = h('aside', { class: 'side' }, h('div', { class: 'pnl' }, h('div', { class: 'pnl-h' }, 'Volante de petición'), h('div', { class: 'pnl-b', id: 'reqbox' })), h('div', { class: 'pnl' }, h('div', { class: 'pnl-h' }, 'Registro de incidencias'), h('div', { class: 'pnl-b log', id: 'logbox' })));
     const foot = h('footer', { class: 'ctrl' },
-      h('div', { class: 'ctrl-l' }, h('button', { class: 'btn ghost', onclick: () => ST.go('supuestos') }, '⟵ Supuestos'), h('span', { class: 'gantry', id: 'gantry' }, 'Gantry 0.0° · Mesa —')),
+      h('div', { class: 'ctrl-l' }, h('button', { class: 'btn ghost', onclick: () => ST.go(c.sandbox ? 'libre' : 'supuestos') }, c.sandbox ? '⟵ Salir de la sala' : '⟵ Supuestos'), ST.sound.toggleButton(), h('span', { class: 'gantry', id: 'gantry' }, 'Gantry 0.0° · Mesa —')),
       h('div', { class: 'scanbox', id: 'scanbox' },
         h('button', { class: 'sb sb-move', id: 'sb-move', disabled: true }, 'Mover a scan'),
         h('button', { class: 'sb sb-start', id: 'sb-start', disabled: true }, 'Start Scan'),
@@ -312,10 +327,10 @@
         h('button', { class: 'sb sb-stop', id: 'sb-stop', disabled: true }, 'Stop'),
         h('span', { class: 'xray', id: 'xray' }, 'X-RAY')),
       h('div', { class: 'ctrl-r' }, h('button', { class: 'btn primary', id: 'nextbtn' }, 'Validar y continuar ⟶')));
-    root.append(h('div', { class: 'console' }, banner, wf, stage, side, foot));
+    root.append(h('div', { class: 'console' + (run.mode === 'autonomo' ? ' mode-auto' : '') + (c.sandbox ? ' mode-libre' : '') }, banner, wf, stage, side, foot));
     SIM.renderReq(run); SIM.renderLog(run); SIM.tick(run);
     clearInterval(SIM._clk); SIM._clk = setInterval(() => SIM.tick(run), 1000);
-    SIM.goStep(run, 0);
+    if (run.mode === 'autonomo') SIM.autoHome(run); else SIM.goStep(run, 0);
   };
   SIM.tick = function (run) {
     const c = $('#clock'); if (!c) { clearInterval(SIM._clk); return; }
@@ -344,20 +359,20 @@
   SIM.xray = (on) => { const x = $('#xray'); if (x) x.classList.toggle('on', !!on); };
 
   SIM.goStep = function (run, i) {
-    run.step = i;
-    SIM.stepList.forEach((st, j) => { const el = $('#wf-' + st.id); if (el) { el.classList.toggle('done', j < i); el.classList.toggle('cur', j === i); } });
-    const st = SIM.stepList[i]; const stage = clear($('#stage'));
+    run.step = i; const L = run.stepList;
+    L.forEach((st, j) => { const el = $('#wf-' + st.id); if (el) { el.classList.toggle('done', j < i); el.classList.toggle('cur', j === i); } });
+    const st = L[i]; const stage = clear($('#stage'));
     SIM.scanButtons({}); SIM.xray(false);
-    const nb = $('#nextbtn'); nb.disabled = false; nb.textContent = i === SIM.stepList.length - 1 ? 'Finalizar exploración ✔' : 'Validar y continuar ⟶';
+    const nb = $('#nextbtn'); nb.disabled = false; nb.textContent = i === L.length - 1 ? (run.case.sandbox ? 'Terminar y ver el informe ✔' : 'Finalizar exploración ✔') : run.case.sandbox ? 'Continuar ⟶' : 'Validar y continuar ⟶';
     nb.onclick = async () => {
       const impl = SIM.steps[st.id];
       if (impl.ready) { const msg = await impl.ready(run); if (msg) { if (msg !== true) ST.toast(msg, 'warn'); return; } }
       const before = run.items.length;
-      if (impl.evaluate) impl.evaluate(run);
+      if (impl.evaluate && !run.case.sandbox) impl.evaluate(run);
       const newItems = run.items.slice(before);
       if (run.mode === 'guiado' && newItems.length) await SIM.feedback(run, st, newItems);
       if (impl.after) await impl.after(run);
-      if (i < SIM.stepList.length - 1) SIM.goStep(run, i + 1); else SIM.finish(run);
+      if (i < L.length - 1) SIM.goStep(run, i + 1); else SIM.finish(run);
     };
     stage.append(h('div', { class: 'stage-h' }, h('h2', null, `${i + 1}. ${st.label}`), h('span', { class: 'muted' }, st.sub)));
     SIM.steps[st.id].render(stage, run);
@@ -372,7 +387,9 @@
   };
 
   SIM.finish = function (run) {
-    run.finished = true;
+    run.finished = true; ST.sound.stopAll();
+    if (run.exam) { ST.setLeaveGuard(null); clearInterval(SIM._clk); window.removeEventListener('mousemove', SIM._vMove); return ST.examFinish(run); }
+    if (run.case.sandbox) { ST.setLeaveGuard(null); return SIM.libreFinish(run); }
     const sc = SIM.score(run);
     const c = run.case;
     const att = ST.record('attempts', {
@@ -389,14 +406,16 @@
     const sc = SIM.score(run); const c = run.case;
     const root = clear($('#app'));
     const raBars = h('div', { class: 'rabars' }, Object.keys(ST.RA).map((k) => { const v = sc.ras[k]; return h('div', { class: 'rab' }, h('div', { class: 'rab-l' }, h('b', null, k), ' ', ST.RA[k].t), h('div', { class: 'bar' }, h('i', { style: { width: (v == null ? 0 : v * 10) + '%' }, class: v == null ? '' : v >= 5 ? 'ok' : 'bad' })), h('span', { class: 'rab-v' }, v == null ? '—' : ST.fmt(v, 1))); }));
-    const bySteps = SIM.stepList.map((st) => { const its = run.items.filter((i) => i.step === st.id); if (!its.length) return null; return h('details', { open: its.some((i) => i.ok < 1) }, h('summary', null, `${st.label} · ${its.filter((i) => i.ok >= 0.99).length}/${its.length}`), its.map(SIM.itemRow)); });
+    const groups = [{ id: 'orden', label: 'Organización y orden del trabajo' }].concat(run.stepList);
+    const bySteps = groups.map((st) => { const its = run.items.filter((i) => i.step === st.id); if (!its.length) return null; return h('details', { open: its.some((i) => i.ok < 1) }, h('summary', null, `${st.label} · ${its.filter((i) => i.ok >= 0.99).length}/${its.length}`), its.map(SIM.itemRow)); });
+    const seq = run.mode === 'autonomo' ? h('div', null, h('h3', null, 'Tu secuencia de trabajo'), h('ol', { class: 'seqlist' }, run.auto.seq.map((id) => { const d = SIM.AUTO.distractors.find((x) => x.id === id); return h('li', { class: d ? 'bad' : '' }, d ? d.t : SIM.AUTO.label[id]); }))) : null;
     root.append(h('div', { class: 'page' },
-      h('div', { class: 'res-h' }, h('div', null, h('h1', null, c.title), h('div', { class: 'muted' }, `Técnico: ${ST.userName()} · ${ST.dateTime(Date.now())} · Modo ${run.mode}`)),
+      h('div', { class: 'res-h' }, h('div', null, h('h1', null, c.title), h('div', { class: 'muted' }, `Técnico: ${ST.userName()} · ${ST.dateTime(Date.now())} · Modo ${(SIM.modeLabel[run.mode] || run.mode).toLowerCase()}`)),
         h('div', { class: 'grade ' + (sc.global >= 5 ? 'ok' : 'bad') }, h('b', null, ST.fmt(sc.global, 1)), h('small', null, '/10'))),
       sc.crit ? h('div', { class: 'alert bad' }, `Has cometido ${sc.crit} error(es) crítico(s) de seguridad del paciente: la nota del caso se limita a 4,9.`) : null,
       h('div', { class: 'cols2' }, h('div', null, h('h3', null, 'Resultados de aprendizaje (RD 770/2014)'), raBars, h('h3', null, 'Hallazgos (informe del radiólogo)'), h('p', null, c.findings),
         h('h3', null, 'Ideas clave'), h('ul', null, c.learn.map((l) => h('li', null, l))), h('h3', null, 'Para saber más (Radiopaedia)'), h('ul', null, c.links.map(([t, u]) => h('li', null, h('a', { href: u, target: '_blank', rel: 'noopener' }, t))))),
-        h('div', null, h('h3', null, 'Corrección detallada'), bySteps)),
+        h('div', null, seq, h('h3', null, 'Corrección detallada'), bySteps)),
       h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => SIM.start(c.id, run.mode) }, 'Repetir el caso'), h('button', { class: 'btn', onclick: () => window.print() }, 'Imprimir'), h('button', { class: 'btn primary', onclick: () => ST.go('supuestos') }, 'Volver a los supuestos'))));
   };
 })();

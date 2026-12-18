@@ -179,6 +179,7 @@
       // Tareas
       const paintTasks = () => {
         clear(tasks);
+        if (c.sandbox) { tasks.append(SIM.libreTasks(run)); return; }
         const ex = c.expect;
         if (ex.phaseSeries != null && ex.series[ex.phaseSeries]) { const es = ex.series[ex.phaseSeries]; tasks.append(SIM.panel('1 · Identifica la fase', h('div', { class: 'q' }, `Observa la serie adquirida como «${es.phase}» (aorta, porta, hígado, riñones…). ¿En qué fase de realce está realmente?`), SIM.sel(Object.assign({ '': '— Selecciona —' }, Object.fromEntries(ST.phaseLabels.filter((x) => ST.phaseIds[x]).map((x) => [x, x]))), v.phaseAns || '', (x) => (v.phaseAns = x || null)))); }
         const artBox = h('div');
@@ -200,13 +201,14 @@
       };
       paintList(); paintMeas(); paintTasks(); paintViews(); paint();
       const dlpBox = h('div', { class: 'kvs' }, h('div', { class: 'kv' }, h('span', null, 'CTDIvol máx.'), h('b', null, ST.fmt(A.ctdiMax, 2) + ' mGy')), h('div', { class: 'kv' }, h('span', null, 'DLP total'), h('b', null, ST.fmt(A.dlpTotal, 1) + ' mGy·cm')), h('div', { class: 'kv' }, h('span', null, 'Incluye topograma + monitorización'), h('b', null, ST.fmt((A.scoutDLP || 0) + (A.monDLP || 0), 1) + ' mGy·cm')));
-      SIM.put(stage, h('p', { class: 'lead' }, 'Revisa la calidad de las imágenes antes de que el paciente salga: ventanas, densidades, artefactos y fase. Después prepara las reconstrucciones y envía el estudio al PACS.'),
+      SIM.put(stage, h('p', { class: 'lead howto' }, 'Revisa la calidad de las imágenes antes de que el paciente salga: ventanas, densidades, artefactos y fase. Después prepara las reconstrucciones y envía el estudio al PACS.'),
         h('div', { class: 'viewgrid' },
           h('div', null, SIM.panel('Series', list), SIM.panel('Informe de dosis', dlpBox), retro),
           h('div', null, h('div', { class: 'vbar' }, views), h('div', { class: 'vbar' }, tools, vopts), cv, h('div', { class: 'vbar' }, wins), SIM.panel('Medidas', meas)),
           h('div', null, tasks)));
     },
     ready(run) {
+      if (run.case.sandbox) return null;
       const v = run.s.view; const ex = run.case.expect;
       if (ex.phaseSeries != null && !v.phaseAns) return 'Responde la identificación de la fase.';
       if (!v.artAns.length) return 'Indica los artefactos (o «Ninguno relevante»).';
@@ -274,7 +276,7 @@
       if (!f.tecnico) Object.assign(f, { tecnico: ST.userName(), fecha: new Date().toISOString().slice(0, 10), producto: inj ? ST.products[inj.product].label.split(' (')[0] : 'Sin contraste IV', volumen: inj ? inj.vol : 0, flujo: inj ? inj.flow : 0, lote: '', ctdi: null, dlp: null, incidencias: '', via: s.iv.sites.map((k) => ST.ivSites[k]).join(' + ') + (s.iv.gauge ? ' · ' + s.iv.gauge : '') });
       const inp = (k, attrs = {}) => { const i = h('input', Object.assign({ value: f[k] == null ? '' : f[k] }, attrs)); i.addEventListener('input', () => (f[k] = attrs.type === 'number' ? (i.value === '' ? null : parseFloat(i.value.replace(',', '.'))) : i.value)); return i; };
       const ta = h('textarea', { rows: 4, placeholder: 'Incidencias durante la exploración (reacciones, extravasación, repeticiones, colaboración…). Escribe «Sin incidencias» si no las hubo.' }, f.incidencias); ta.addEventListener('input', () => (f.incidencias = ta.value));
-      SIM.put(stage, h('p', { class: 'lead' }, 'Atiende al paciente tras la exploración y completa la ficha técnica del estudio (registro de la exploración y de la dosis).'),
+      SIM.put(stage, h('p', { class: 'lead howto' }, 'Atiende al paciente tras la exploración y completa la ficha técnica del estudio (registro de la exploración y de la dosis).'),
         h('div', { class: 'cols2' },
           SIM.panel('Cuidados tras la exploración', h('div', { class: 'q' }, 'Selecciona las actuaciones adecuadas para este paciente.'), ST.shuffle(CARE, PH().rng(run.seed + 9)).map((x) => SIM.chk(x.t, s.close.care.includes(x.id), (on) => { const a = new Set(s.close.care); on ? a.add(x.id) : a.delete(x.id); s.close.care = [...a]; }))),
           SIM.panel('Ficha técnica del estudio',

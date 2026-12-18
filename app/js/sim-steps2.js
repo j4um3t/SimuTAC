@@ -58,7 +58,7 @@
       paintReg();
       const lm = SIM.sel(Object.assign({ '': '— Selecciona —' }, ST.landmarkOptions), p.landmark || '', (v) => (p.landmark = v || null));
       SIM.put(stage, 
-        h('p', { class: 'lead' }, 'Coloca al paciente, céntralo con los láseres y registra en la consola la posición real. Una posición mal registrada invierte la lateralidad de las imágenes.'),
+        h('p', { class: 'lead howto' }, 'Coloca al paciente, céntralo con los láseres y registra en la consola la posición real. Una posición mal registrada invierte la lateralidad de las imágenes.'),
         h('div', { class: 'cols2 w60' },
           h('div', null, SIM.panel('Sala de exploración (vista lateral)', cv, h('div', { class: 'row' }, h('span', null, 'Altura de mesa: '), tableH, h('button', { class: 'btn small', onclick: () => up(-5) }, '▼ Bajar'), h('button', { class: 'btn small', onclick: () => up(5) }, '▲ Subir'), slider),
             h('small', { class: 'muted' }, 'Sube o baja la mesa hasta que el láser lateral coincida con el plano medio coronal del paciente (isocentro).')),
@@ -119,12 +119,12 @@
         return h('div', { class: 'row' }, side, n, h('span', null, 'mm'));
       };
       const doScout = async () => {
-        SIM.scanButtons({}); SIM.setGantry(run, 'Moviendo la mesa a la posición de inicio…');
+        SIM.scanButtons({}); SIM.setGantry(run, 'Moviendo la mesa a la posición de inicio…'); ST.sound.tableMove(0.7);
         await new Promise((r) => setTimeout(r, 700));
         SIM.scanButtons({ start: go, blink: 'start' }); SIM.setGantry(run, 'Preparado · pulsa Start Scan');
       };
       const go = async () => {
-        SIM.scanButtons({}); SIM.xray(true);
+        SIM.scanButtons({}); SIM.xray(true); ST.sound.xrayOn(); ST.sound.tableStart();
         const ctx = img.getContext('2d'); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, img.width, img.height);
         const zf = Math.min(sc.from, sc.to), zt = Math.max(sc.from, sc.to);
         const lateral = sc.plane === '90', headR = zt < 270 * SIM.hs(run), needW = lateral ? (headR ? 240 : 320) : headR ? 210 : 420;
@@ -133,9 +133,9 @@
         const ok = await ST.phantom.topogram(tmp, { zFrom: zf, zTo: zt, hs: SIM.hs(run), variant: SIM.variant(run), lateral, kv: sc.kv, noise: sc.ma < 15 ? 30 : 14, seed: run.seed + sc.n,
           onProgress: () => ctx.drawImage(tmp, 0, 0), isCancelled: () => !document.body.contains(img) }).catch((e) => { console.error(e); return null; });
         if (ok === null) ST.phantom.drawTopogram(tmp, { zFrom: zf, zTo: zt, armsUp: run.s.pos.arms === 'arriba' || run.s.pos.arms === 'reposicionar', height: run.case.patient.talla, ws: run.case.patient.child ? 0.62 : run.case.variant.obese ? 1.25 : 1, hipProsthesis: run.case.variant.hipProsthesis, necklace: run.case.metalItems.some((m) => /cadena|medalla/i.test(m.label) && !s.metalRemoved.includes(m.id)), noise: sc.ma < 15 ? 30 : 14 }); // reserva: dibujo esquemático
-        if (ok === false) { SIM.xray(false); return; }
+        if (ok === false) { SIM.xray(false); ST.sound.xrayOff(); ST.sound.tableStop(); return; }
         ctx.drawImage(tmp, 0, 0);
-        SIM.xray(false); sc.done = true; sc.n++; sc.range = [zf, zt]; sc.img = tmp;
+        SIM.xray(false); ST.sound.xrayOff(); ST.sound.tableStop(); sc.done = true; sc.n++; sc.range = [zf, zt]; sc.img = tmp;
         ST.shift().lastScan = Date.now(); ST.save();
         SIM.note(run, `Topograma ${sc.n} adquirido (${sc.plane === '90' ? 'lateral' : sc.plane === '0+90' ? 'AP + lateral' : sc.plane === '0' ? 'AP' : 'PA'}, ${sc.kv} kV, ${sc.ma} mA, ${Math.round(zt - zf)} mm).`);
         btn.textContent = 'Repetir topograma'; SIM.setGantry(run, 'Topograma completado');
@@ -144,7 +144,7 @@
       if (sc.done && sc.img) { img.width = sc.img.width; img.getContext('2d').drawImage(sc.img, 0, 0); }
       paint();
       SIM.put(stage, 
-        h('p', { class: 'lead' }, 'Programa el topograma (scout): plano, técnica y extensión. Debe abarcar toda la anatomía que vas a explorar, sin excederse.'),
+        h('p', { class: 'lead howto' }, 'Programa el topograma (scout): plano, técnica y extensión. Debe abarcar toda la anatomía que vas a explorar, sin excederse.'),
         h('div', { class: 'cols3' },
           SIM.panel('Parámetros del topograma',
             SIM.field('Plano (posición del tubo)', SIM.sel({ '0': '0° · AP (tubo arriba)', '180': '180° · PA (tubo abajo)', '90': '90° · Lateral', '0+90': 'AP + lateral' }, sc.plane, (v) => (sc.plane = v))),

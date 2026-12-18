@@ -14,6 +14,28 @@ Simulador de la sala de control de un TC para el ciclo de **Técnico Superior en
   - inyector y SmartPrep;
   - adquisición, visor y posprocesado (MPR, MIP, MinIP, VR 3D, Retro Recon, Smart MAR);
   - PACS y cierre.
+- **Tres modos para los supuestos**:
+  - **Guiado**: los pasos en orden y la corrección tras cada paso.
+  - **Examen**: los pasos en orden y la corrección al final.
+  - **Autónomo**: sin barra de pasos ni ayudas. El alumno elige cada acción de un panel que mezcla las correctas con otras incorrectas, y decide el orden. La consola solo impide lo técnicamente imposible (por ejemplo, planificar sin topograma). Al final se corrigen el orden, las omisiones y las acciones incorrectas.
+- **Sala libre**: un paciente de prácticas sin patología (sexo, edad, peso, talla y filtrado glomerular editables) con el que hacer la exploración y la técnica que se quiera. No hay nota. Al terminar se recibe un informe con:
+  - la dosis frente al NRD y la dosis efectiva;
+  - el ruido de cada serie frente al Noise Index;
+  - el realce en UH de aorta, porta, hígado y riñón, y la fase lograda en cada serie;
+  - el yodo administrado y el cociente yodo/FG;
+  - el flujo frente al catéter, los artefactos y una imagen de cada serie.
+- **Examen del profesor**: en la vista «Profesor» el docente crea la prueba y obtiene un código corto para dar a los alumnos. Puede configurar:
+  - la parte práctica: un supuesto de la colección o uno **personalizado** (eligiendo la exploración y el paciente; la corrección se genera a partir del protocolo), en modo autónomo o por pasos;
+  - la parte teórica: preguntas al azar por unidades o elegidas una a una;
+  - el tiempo límite, el peso de la teoría y si el alumno ve su nota.
+
+  El alumno introduce el código en «Examen» y al terminar descarga un **archivo firmado** con:
+  - la teoría, respuesta a respuesta;
+  - la práctica: secuencia de trabajo, corrección detallada y dosis;
+  - la nota final y el número de intento.
+
+  El profesor importa los archivos, ve el detalle y exporta las notas a CSV. Si el alumno sale o cierra la aplicación, el examen se entrega como «interrumpido».
+- **Sonido de la sala**, sintetizado en el propio equipo y desactivable con el botón 🔊 de la consola: giro del gantry, exposición, mesa, inyector y voz «Auto Voice» en castellano.
 - **Laboratorio**: ventanas y UH, curvas de realce, cálculo de contraste, parámetros y dosis, artefactos.
 - **Teoría** resumida por unidades, glosario y enlaces a Radiopaedia.
 - **Autoevaluación** tipo test.

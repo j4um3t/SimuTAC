@@ -30,24 +30,26 @@
           h('div', { class: 'kv' }, h('span', null, 'Calibración de aire (Fast Cal)'), h('b', { class: sh.cal ? 'ok' : 'bad' }, sh.cal ? 'Realizada hoy' : 'Pendiente')));
       };
       const act = async (what) => {
-        if (what === 'on') { await SIM.progress(work, 1800, 'Arrancando el sistema (llave y botón de encendido; gantry y ordenador)…'); sh.on = true; e.did.push('on'); SIM.note(run, 'Sistema encendido.'); }
+        if (what === 'on') { await SIM.progress(work, 1800, 'Arrancando el sistema (llave y botón de encendido; gantry y ordenador)…'); sh.on = true; ST.sound.powerOn(); e.did.push('on'); SIM.note(run, 'Sistema encendido.'); }
         if (what === 'warm') {
           if (!sh.on) return ST.toast('Primero enciende el sistema.', 'warn');
           if (!e.room) { e.did.push('warm_noroom'); SIM.note(run, 'Calentamiento lanzado sin comprobar que la sala está vacía.', 'bad'); }
-          await SIM.progress(work, 3500, 'Tube Warm-up: exposiciones sin paciente para calentar el ánodo…'); SIM.xray(false);
+          ST.sound.gantryOn(0.5); ST.sound.xrayOn();
+          await SIM.progress(work, 3500, 'Tube Warm-up: exposiciones sin paciente para calentar el ánodo…'); SIM.xray(false); ST.sound.xrayOff(); ST.sound.gantryOff(1200);
           sh.warm = true; sh.warmAt = Date.now(); e.did.push('warm'); SIM.note(run, 'Calentamiento del tubo realizado.');
         }
         if (what === 'cal') {
           if (!sh.on) return ST.toast('Primero enciende el sistema.', 'warn');
           if (!e.did.includes('warm') && sh.cold) { e.did.push('cal_cold'); SIM.note(run, 'Calibración realizada con el tubo frío (antes del calentamiento).', 'warn'); }
           if (!e.room) e.did.push('cal_noroom');
-          await SIM.progress(work, 2500, 'Fast Cal: calibración de aire con el gantry vacío…'); sh.cal = true; sh.noCal = false; e.did.push('cal'); SIM.note(run, 'Calibración de aire realizada.');
+          ST.sound.gantryOn(0.5); ST.sound.xrayOn();
+          await SIM.progress(work, 2500, 'Fast Cal: calibración de aire con el gantry vacío…'); ST.sound.xrayOff(); ST.sound.gantryOff(1200); sh.cal = true; sh.noCal = false; e.did.push('cal'); SIM.note(run, 'Calibración de aire realizada.');
         }
         ST.save(); ST.shift(); paint(); SIM.tick(run); SIM.put(clear(work), h('div', { class: 'muted small' }, 'Listo.'));
       };
       paint();
       SIM.put(stage, 
-        h('p', { class: 'lead' }, 'Antes del primer paciente (o si el tubo lleva tiempo sin usarse) prepara el equipo como en el «Daily Prep» de la consola. El orden importa.'),
+        h('p', { class: 'lead howto' }, 'Antes del primer paciente (o si el tubo lleva tiempo sin usarse) prepara el equipo como en el «Daily Prep» de la consola. El orden importa.'),
         h('div', { class: 'cols2' },
           SIM.panel('Estado del equipo', status,
             SIM.chk('He comprobado que la sala está vacía y la puerta cerrada', e.room, (v) => (e.room = v)),
@@ -72,6 +74,8 @@
       SIM.add(run, 'equipo', 'RA1', 'b', good / MATERIAL.length, 'Comprobación de material, contraste y equipo de urgencia', { fb: miss.join(' · ') || 'Correcto.', ref: 'U1, U2' });
       sh.noCal = !sh.cal; ST.save();
     },
+    // consecuencia técnica (también en la sala libre, donde no se corrige): sin calibración aparecen anillos
+    after() { const sh = ST.shift(); sh.noCal = !sh.cal; ST.save(); },
   };
   function PRNG(seed) { return ST.phantom.rng(seed); }
 
@@ -105,7 +109,7 @@
       };
       paintTree();
       SIM.put(stage, 
-        h('p', { class: 'lead' }, 'Comprueba la petición (volante, a la derecha), la pulsera y la lista de trabajo. Registra al paciente y selecciona el protocolo.'),
+        h('p', { class: 'lead howto' }, 'Comprueba la petición (volante, a la derecha), la pulsera y la lista de trabajo. Registra al paciente y selecciona el protocolo.'),
         h('div', { class: 'cols2' },
           h('div', null, SIM.panel('Pulsera identificativa', wrist), SIM.panel('Lista de trabajo (DICOM worklist)', wl), SIM.panel('Identificación activa', h('button', { class: 'btn', onclick: ask }, 'Preguntar nombre y fecha de nacimiento'), talk), SIM.panel('Verificación de la petición', verif),
             c.decisions.filter((d) => d.step === 'request').map((d) => SIM.decisionWidget(run, d))),
@@ -179,7 +183,7 @@
         h('div', { class: 'row wrap' }, h('button', { class: 'btn', onclick: (e) => { s.co2 = true; e.target.textContent = 'Insuflación de CO₂ en curso ✔ (≈2,5 L, 20 mmHg)'; SIM.note(run, 'Insuflación de CO₂ con sonda rectal iniciada.'); } }, s.co2 ? 'Insuflación de CO₂ en curso ✔' : 'Colocar sonda rectal e iniciar insuflación de CO₂')),
         SIM.chk('Administrar espasmolítico (butilescopolamina) tras descartar contraindicaciones', s.spasmo, (v) => (s.spasmo = v))) : null;
       SIM.put(stage, 
-        h('p', { class: 'lead' }, 'Entrevista al paciente, comprueba la documentación y prepara al paciente para la exploración.'),
+        h('p', { class: 'lead howto' }, 'Entrevista al paciente, comprueba la documentación y prepara al paciente para la exploración.'),
         h('div', { class: 'cols2' },
           h('div', null, SIM.panel('Entrevista (anamnesis)', qs), SIM.panel('Conversación', talk)),
           h('div', null,
@@ -261,7 +265,7 @@
           SIM.panel('Técnica de venopunción', order));
       };
       paint();
-      SIM.put(stage, h('p', { class: 'lead' }, 'La canalización es una función delegada: se realiza con la autorización del radiólogo y siguiendo el protocolo del servicio.'), body,
+      SIM.put(stage, h('p', { class: 'lead howto' }, 'La canalización es una función delegada: se realiza con la autorización del radiólogo y siguiendo el protocolo del servicio.'), body,
         c.decisions.filter((d) => d.step === 'iv').map((d) => SIM.decisionWidget(run, d)));
     },
     ready(run) {
@@ -304,5 +308,7 @@
       SIM.evalDecisions(run, 'iv');
       SIM.note(run, `Vía venosa: ${sites.map((k) => ST.ivSites[k]).join(' + ')}, ${iv.gauge}.`);
     },
+    // consecuencia técnica (también en la sala libre): una vía no comprobada con suero puede extravasar
+    after(run) { const c = run.case, iv = run.s.iv; if (!(c.preIV && iv.pre === 'usar') && !iv.none) iv.patency = iv.order.includes('permeab'); },
   };
 })();

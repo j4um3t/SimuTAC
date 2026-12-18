@@ -8,11 +8,11 @@
 
   /** Estadísticas de un usuario (local o importado) */
   ST.stats = function (u) {
-    const att = u.attempts || [], ex = att.filter((a) => a.mode === 'examen');
+    const att = u.attempts || [], ex = att.filter((a) => a.mode === 'examen'), au = att.filter((a) => a.mode === 'autonomo');
     const ra = {}; for (const a of att) for (const it of a.items || []) { const r = (ra[it.ra] = ra[it.ra] || { s: 0, n: 0 }); r.s += it.ok; r.n++; }
     const ras = Object.fromEntries(Object.entries(ra).map(([k, v]) => [k, Math.round((v.s / v.n) * 100) / 10]));
     const best = {}; for (const a of att) best[a.caseId] = Math.max(best[a.caseId] || 0, a.score);
-    return { n: att.length, nEx: ex.length, mean: avg(att.map((a) => a.score)), meanEx: avg(ex.map((a) => a.score)), best, ras, crit: att.reduce((s, a) => s + (a.crit || 0), 0),
+    return { n: att.length, nEx: ex.length, nAuto: au.length, mean: avg(att.map((a) => a.score)), meanEx: avg(ex.map((a) => a.score)), meanAuto: avg(au.map((a) => a.score)), nLibre: (u.libre || []).length, best, ras, crit: att.reduce((s, a) => s + (a.crit || 0), 0),
       quiz: avg((u.quizzes || []).map((q) => q.score10)), nQuiz: (u.quizzes || []).length, lab: avg((u.labs || []).map((l) => l.score)), nLab: (u.labs || []).length };
   };
 
@@ -22,7 +22,7 @@
     page(h('div', { class: 'hero' }, h('div', null, h('h1', null, `Hola, ${u.nombre}`), h('p', { class: 'lead' }, 'Practica la TC como en la consola: desde el encendido del equipo hasta el envío al PACS, con contraste, inyector, sincronización, dosis e imagen. Cada supuesto está ligado a los resultados de aprendizaje del módulo.')),
       h('div', { class: 'eqcard ' + (sh.cold ? 'warn' : 'ok') }, h('b', null, 'Estado del equipo hoy'), h('div', null, sh.on ? 'Sistema encendido' : 'Sistema apagado'), h('div', null, sh.cold ? 'Tubo frío: realiza el calentamiento' : 'Tubo caliente'), h('div', null, sh.cal ? 'Calibración realizada' : 'Calibración pendiente'))),
       h('div', { class: 'cards' },
-        [['#supuestos', 'Supuestos prácticos', `${ST.cases.length} pacientes simulados con todo el flujo de trabajo en la consola.`, '▶'], ['#laboratorio', 'Laboratorio', 'Ventanas y UH, curvas de realce, cálculo de contraste, parámetros y dosis, artefactos.', '⚗'],
+        [['#supuestos', 'Supuestos prácticos', `${ST.cases.length} pacientes simulados con todo el flujo de trabajo en la consola.`, '▶'], ['#libre', 'Sala libre', 'Un paciente de prácticas para hacer la exploración y la técnica que quieras, con informe de resultados.', '◎'], ['#examen', 'Examen', 'Introduce el código que te dé tu profesor: teoría y supuesto práctico con archivo de resultados.', '✔'], ['#laboratorio', 'Laboratorio', 'Ventanas y UH, curvas de realce, cálculo de contraste, parámetros y dosis, artefactos.', '⚗'],
           ['#teoria', 'Teoría', 'Resumen de las unidades del libro, glosario y enlaces a Radiopaedia.', '📖'], ['#autoevaluacion', 'Autoevaluación', `${ST.questions.length} preguntas tipo test con el formato del examen.`, '✎'], ['#progreso', 'Mi progreso', 'Resultados, resultados de aprendizaje y exportación para tu profesor.', '📈']]
           .map(([href, t, d, ic]) => h('a', { class: 'card', href }, h('div', { class: 'ic' }, ic), h('h3', null, t), h('p', null, d)))),
       h('div', { class: 'kvs wide' }, [['Supuestos realizados', st.n], ['Nota media', st.mean == null ? '—' : ST.fmt(st.mean, 1)], ['Prácticas de laboratorio', st.nLab], ['Tests', st.nQuiz]].map(([k, v]) => h('div', { class: 'kv' }, h('span', null, k), h('b', null, v)))),
@@ -32,7 +32,7 @@
   // ───────── Supuestos ─────────
   ST.route('supuestos', () => {
     const u = ST.user(), st = ST.stats(u);
-    const mode = h('div', { class: 'modesel' }, h('b', null, 'Modo: '), ...[['guiado', 'Guiado (corrección tras cada paso)'], ['examen', 'Examen (corrección al final)']].map(([k, t]) => { const r = h('input', { type: 'radio', name: 'mode', checked: DB.settings.mode === k }); r.onchange = () => { DB.settings.mode = k; ST.save(); }; return h('label', { class: 'rad' }, r, h('span', null, t)); }));
+    const mode = h('div', { class: 'modesel' }, h('b', null, 'Modo: '), ...[['guiado', 'Guiado (corrección tras cada paso)'], ['examen', 'Examen (corrección al final)'], ['autonomo', 'Autónomo (sin pasos: tú eliges qué hacer y en qué orden)']].map(([k, t]) => { const r = h('input', { type: 'radio', name: 'mode', checked: DB.settings.mode === k }); r.onchange = () => { DB.settings.mode = k; ST.save(); }; return h('label', { class: 'rad' }, r, h('span', null, t)); }));
     const byArea = {}; for (const c of ST.cases) (byArea[c.area] = byArea[c.area] || []).push(c);
     const areas = Object.keys(byArea).sort((a, b) => (AREAS.indexOf(a) + 99) % 99 - (AREAS.indexOf(b) + 99) % 99);
     page(h('h1', null, 'Supuestos prácticos'), h('p', { class: 'lead' }, 'Cada supuesto es un paciente distinto. Trabaja como en la sala: identifica, prepara, canaliza, posiciona, planifica, inyecta, adquiere, revisa y archiva. Los errores de seguridad del paciente son críticos y limitan la nota del caso.'), mode,
@@ -98,10 +98,15 @@
   ST.userReport = function (u) {
     const st = ST.stats(u);
     return h('div', null,
-      h('div', { class: 'kvs wide' }, [['Supuestos', st.n], ['Nota media', st.mean == null ? '—' : ST.fmt(st.mean, 1)], ['Media en modo examen', st.meanEx == null ? '—' : ST.fmt(st.meanEx, 1)], ['Errores críticos', st.crit], ['Media de tests', st.quiz == null ? '—' : ST.fmt(st.quiz, 1)], ['Media de laboratorio', st.lab == null ? '—' : ST.fmt(st.lab, 1)]].map(([k, v]) => h('div', { class: 'kv' }, h('span', null, k), h('b', null, v)))),
+      h('div', { class: 'kvs wide' }, [['Supuestos', st.n], ['Nota media', st.mean == null ? '—' : ST.fmt(st.mean, 1)], ['Media en modo examen', st.meanEx == null ? '—' : ST.fmt(st.meanEx, 1)], ['Media en modo autónomo', st.meanAuto == null ? '—' : ST.fmt(st.meanAuto, 1)], ['Errores críticos', st.crit], ['Sala libre', st.nLibre + ' exploraciones'], ['Media de tests', st.quiz == null ? '—' : ST.fmt(st.quiz, 1)], ['Media de laboratorio', st.lab == null ? '—' : ST.fmt(st.lab, 1)]].map(([k, v]) => h('div', { class: 'kv' }, h('span', null, k), h('b', null, v)))),
       h('h3', null, 'Resultados de aprendizaje (todos los supuestos)'), raTable(st.ras),
       h('h3', null, 'Supuestos'), (u.attempts || []).length ? h('table', { class: 'tbl' }, h('tr', null, ['Fecha', 'Supuesto', 'Modo', 'Duración', 'Nota', 'Críticos', 'DLP'].map((x) => h('th', null, x))),
         u.attempts.slice().reverse().map((a) => h('tr', null, h('td', null, ST.dateTime(a.date)), h('td', null, a.title), h('td', null, a.mode), h('td', null, ST.mmss(a.duration)), h('td', { class: a.score >= 5 ? 'ok' : 'bad' }, ST.fmt(a.score, 1)), h('td', null, a.crit || 0), h('td', null, a.dose ? Math.round(a.dose.dlp) : '—')))) : h('p', { class: 'muted' }, 'Sin supuestos realizados.'),
+      h('h3', null, 'Sala libre'), (u.libre || []).length ? h('table', { class: 'tbl' }, h('tr', null, ['Fecha', 'Protocolo', 'Paciente', 'Series (fase lograda)', 'Contraste', 'DLP / NRD'].map((x) => h('th', null, x))),
+        u.libre.slice().reverse().map((l) => h('tr', null, h('td', null, ST.dateTime(l.date)), h('td', null, l.protocol), h('td', null, `${l.patient.sexo} · ${l.patient.edad} a · ${l.patient.peso} kg · FG ${l.patient.fg}`),
+          h('td', null, l.series.map((x) => `${x.name}: ${ST.physics.phaseNames[x.achieved] || x.achieved}${x.t != null ? ' (' + x.t + ' s)' : ''}`).join(' · ') || '—'),
+          h('td', null, l.contrast ? `${l.contrast.vol} ml · ${ST.fmt(l.contrast.flow, 1)} ml/s · ${ST.fmt(l.contrast.gI, 1)} gI` : 'Sin contraste IV'),
+          h('td', { class: l.dlp <= l.drl ? 'ok' : 'bad' }, `${Math.round(l.dlp)} / ${l.drl}`)))) : h('p', { class: 'muted' }, 'Sin exploraciones en la sala libre.'),
       h('h3', null, 'Tests'), (u.quizzes || []).length ? h('table', { class: 'tbl' }, h('tr', null, ['Fecha', 'Modo', 'Preguntas', 'Aciertos', 'Errores', 'Nota /10'].map((x) => h('th', null, x))), u.quizzes.slice().reverse().map((q) => h('tr', null, h('td', null, ST.dateTime(q.date)), h('td', null, q.mode), h('td', null, q.n), h('td', null, q.ok), h('td', null, q.ko), h('td', null, ST.fmt(q.score10, 1))))) : h('p', { class: 'muted' }, 'Sin tests.'),
       h('h3', null, 'Laboratorio'), (u.labs || []).length ? h('table', { class: 'tbl' }, h('tr', null, ['Fecha', 'Práctica', 'Nota'].map((x) => h('th', null, x))), u.labs.slice().reverse().map((l) => h('tr', null, h('td', null, ST.dateTime(l.date)), h('td', null, (ST.lab.list.find((x) => x.id === l.lab) || { t: l.lab }).t), h('td', null, ST.fmt(l.score, 1))))) : h('p', { class: 'muted' }, 'Sin prácticas.'));
   };
@@ -110,7 +115,7 @@
     page(h('div', { class: 'res-h' }, h('div', null, h('h1', null, 'Mi progreso'), h('div', { class: 'muted' }, `${u.nombre} ${u.apellidos} · ${u.grupo}${u.dni ? ' · ' + u.dni : ''}`)),
       h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: () => { ST.download(`SimuTAC_${ST.fileSlug(u.apellidos)}_${ST.fileSlug(u.nombre)}.json`, ST.exportUser(u)); ST.toast('Archivo exportado. Entrégalo a tu profesor (campus virtual o correo).', 'ok'); } }, '⭳ Exportar para el profesor'), h('button', { class: 'btn', onclick: () => window.print() }, 'Imprimir informe'))),
       h('div', { class: 'alert' }, 'Tus resultados se guardan en este equipo. Para que tu profesor te evalúe, exporta el archivo y entrégalo. El archivo lleva una firma que permite detectar si se ha modificado.'),
-      ST.userReport(u));
+      ST.userReport(u), ST.myExams(u));
   });
 
   // ───────── Modo profesor ─────────
@@ -129,10 +134,10 @@
     const file = h('input', { type: 'file', accept: '.json,application/json', multiple: true });
     file.onchange = async () => {
       for (const f of file.files) {
-        try { const r = ST.verifyImport(await f.text()); const key = `${r.data.user.nombre}|${r.data.user.apellidos}|${r.data.user.grupo}`.toLowerCase(); const i = imported.findIndex((y) => y.key === key); const item = { key, data: r.data, ok: r.ok, file: f.name }; if (i >= 0) imported[i] = item; else imported.push(item); }
+        try { const r = ST.verifyImport(await f.text()); if (r.data.kind === 'examen') { ST.examImport(r, f.name); continue; } const key = `${r.data.user.nombre}|${r.data.user.apellidos}|${r.data.user.grupo}`.toLowerCase(); const i = imported.findIndex((y) => y.key === key); const item = { key, data: r.data, ok: r.ok, file: f.name }; if (i >= 0) imported[i] = item; else imported.push(item); }
         catch (e) { ST.toast(`${f.name}: ${e.message}`, 'bad'); }
       }
-      file.value = ''; paint();
+      file.value = ''; paint(); exams.repaint();
     };
     const csv = () => {
       const head = ['Apellidos', 'Nombre', 'Grupo', 'DNI', 'Firma', 'Supuestos', 'Media', 'MediaExamen', 'Criticos', 'RA1', 'RA2', 'RA3', 'RA4', 'Tests', 'Laboratorio'].concat(ST.cases.map((c) => 'Mejor_' + c.id));
@@ -140,9 +145,10 @@
       ST.download('SimuTAC_calificaciones.csv', '﻿' + lines.join('\r\n'), 'text/csv');
     };
     const guide = h('details', null, h('summary', null, 'Guía docente: supuestos y contenidos que trabajan'), h('table', { class: 'tbl small' }, h('tr', null, ['Supuesto', 'Área', 'Nivel', 'Ideas clave'].map((t) => h('th', null, t))), ST.cases.map((c) => h('tr', null, h('td', null, h('b', null, c.title), h('div', { class: 'muted' }, c.short)), h('td', null, c.area), h('td', null, '★'.repeat(c.level)), h('td', null, h('ul', null, c.learn.map((l) => h('li', null, l))))))));
-    page(h('h1', null, 'Modo profesor'), h('p', { class: 'lead' }, 'Importa los archivos que te entreguen los alumnos (Mi progreso → Exportar). Se comprueba la firma de cada archivo y se calcula el resumen por resultados de aprendizaje. Los datos importados no se guardan en este equipo.'),
+    const exams = ST.examResultsPanel();
+    page(h('h1', null, 'Modo profesor'), h('p', { class: 'lead' }, 'Importa los archivos que te entreguen los alumnos: el de su progreso (Mi progreso → Exportar) o el de un examen. Se comprueba la firma de cada archivo. Los datos importados no se guardan en este equipo.'),
       h('div', { class: 'row wrap' }, h('label', { class: 'btn primary' }, 'Importar archivos .json', file), h('button', { class: 'btn', onclick: csv }, 'Exportar calificaciones (CSV)'), h('button', { class: 'btn ghost', onclick: () => { imported.length = 0; clear(detail); paint(); } }, 'Vaciar'), !ST.user() ? h('a', { class: 'btn ghost', href: '#login' }, '⟵ Identificación') : null),
-      table, detail, guide);
+      exams, table, detail, ST.examCreator(), guide);
     paint();
   });
 

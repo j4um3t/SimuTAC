@@ -163,3 +163,31 @@ details { background: var(--pnl); border: 1px solid var(--line); border-radius: 
 @media print { .topnav, .appfoot, .btn, .ctrl, .wf { display: none !important; } body, .page { background: #fff; color: #000; } .pnl, .kv, details, .card { background: #fff; border-color: #999; color: #000; } .tbl th { background: #eee; color: #000; } }
 
 .pwa-install { position: fixed; right: 14px; bottom: 14px; z-index: 50; box-shadow: 0 4px 14px rgba(0,0,0,.45); }
+
+/* Modo autónomo: panel de acciones y secuencia */
+.mode-auto .howto { display: none; }
+.wf.auto { align-items: center; gap: 6px; flex-wrap: wrap; }
+.seq-h { font-size: 12px; color: var(--tx2); margin-right: 4px; }
+.seqchip { font-size: 11px; padding: 2px 8px; border-radius: 10px; background: #1d3550; border: 1px solid var(--line2); white-space: nowrap; }
+.seqchip b { color: var(--acc); }
+.actgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+.act { text-align: left; padding: 12px 14px; border: 1px solid var(--line2); background: var(--pnl); color: var(--tx); border-radius: var(--rad); cursor: pointer; font: inherit; min-height: 64px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; }
+.act:hover:not(:disabled) { border-color: var(--acc); background: var(--pnl2); }
+.act.done { opacity: .5; cursor: default; } .act small { color: var(--ok); }
+.seqlist li.bad { color: var(--bad); }
+/* Sala libre: informe */
+.checks { list-style: none; padding: 0; margin: 0; } .checks li { padding: 4px 0; border-bottom: 1px solid var(--line); }
+.keyimgs { display: flex; flex-wrap: wrap; gap: 10px; } .keyimgs figure { margin: 0; } .keyimgs canvas { display: block; background: #000; border-radius: 4px; } .keyimgs figcaption { font-size: 12px; color: var(--tx2); margin-top: 4px; }
+
+/* Examen del profesor */
+.exam-on .nav a:not([data-r="examen"]), .exam-on .userbadge button { display: none; }
+.examtimer { position: fixed; top: 8px; left: 50%; transform: translateX(-50%); z-index: 200; background: #1d3550; border: 1px solid var(--acc); color: #fff; padding: 4px 14px; border-radius: 14px; font: 600 13px var(--font); box-shadow: 0 4px 14px rgba(0,0,0,.4); }
+.examtimer.late { background: #5a1e1e; border-color: var(--bad); }
+.bigcode { font: 700 30px/1.2 Consolas, monospace; letter-spacing: 3px; margin: 6px 0; word-break: break-all; }
+.codein { font: 600 18px Consolas, monospace; letter-spacing: 2px; text-transform: uppercase; width: 22em; max-width: 100%; }
+/* Menú superior: una sola fila (con desplazamiento lateral si no cabe) */
+.nav { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; min-width: 0; }
+.nav a { white-space: nowrap; padding: 5px 8px; font-size: 13px; }
+.topnav .brand small { white-space: nowrap; }
+@media (max-width: 1400px) { .topnav .brand small { display: none; } .userbadge { font-size: 12px; } }
+@media (max-width: 900px) { .topnav { flex-wrap: wrap; gap: 6px; } .nav { order: 3; flex-basis: 100%; } }

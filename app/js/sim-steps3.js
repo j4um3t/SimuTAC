@@ -75,7 +75,7 @@
       };
       paintOut(); paintSeq(); paintSP();
       SIM.put(stage, 
-        h('p', { class: 'lead' }, 'Programa el inyector de doble cabezal (A: contraste · B: suero). Calcula tú la dosis: el sistema comprobará tus cálculos.'),
+        h('p', { class: 'lead howto' }, 'Programa el inyector de doble cabezal (A: contraste · B: suero). Calcula tú la dosis: el sistema comprobará tus cálculos.'),
         h('div', { class: 'cols2' },
           h('div', null,
             SIM.panel('Producto', SIM.field('Contraste', SIM.sel(Object.fromEntries(Object.entries(ST.products).map(([k, v]) => [k, v.label])), inj.product, (v) => { inj.product = v; paintOut(); })),
@@ -158,7 +158,7 @@
       const plot = h('canvas', { width: 360, height: 180, class: 'plot' });
       const msg = h('div', { class: 'talk acq-talk' });
       const ctrls = h('div', { class: 'row wrap' });
-      const say = (t, who = 'sys') => { msg.append(h('div', { class: 'say ' + (who === 'pt' ? 'pt' : who === 'me' ? 'me' : 'sys') }, t)); msg.scrollTop = msg.scrollHeight; };
+      const say = (t, who = 'sys') => { msg.append(h('div', { class: 'say ' + (who === 'pt' ? 'pt' : who === 'me' ? 'me' : 'sys') }, t)); msg.scrollTop = msg.scrollHeight; const av = /^Auto Voice: «(.+?)»/.exec(t); if (av) ST.sound.say(av[1].replace(/…/g, ', ')); };
       const sim = () => (A.injStart != null ? SIM.sim(run) : null);
       const tInj = () => (A.injStart == null ? null : A.t - A.injStart);
       const paintSeries = () => SIM.put(clear(prog), plan.map((p) => h('div', { class: 'acq-s ' + p.status }, h('b', null, `${p.i + 1}. ${p.se.name}`), h('span', null, p.status === 'done' ? `✔ ${p.start != null && A.injStart != null && p.start >= A.injStart ? ST.fmt(p.start - A.injStart, 1) + ' s' : 'sin contraste'}` : p.status === 'run' ? 'adquiriendo…' : p.status === 'wait' ? `programada ${p.sched != null ? ST.fmt(p.sched, 0) + ' s' : ''}` : p.type === 'none' ? 'pulsa Start Scan' : p.type === 'trigger' ? 'espera disparo' : `retardo ${p.se.timing.delay} s`))));
@@ -198,19 +198,19 @@
         const sigStd = SIM.seriesSigma(run, p.se, 'standard', p.se.thick), head = SIM.regionOf(p.se) === 'head';
         const noisy = p.se.maMode === 'auto' ? sigStd > p.se.ni * 1.3 : sigStd > (head ? 6 : 22) * Math.sqrt(5 / p.se.thick);
         p.levels.forEach((l) => { l.flags = SIM.levelArt(run, p.se, l.scene, l.t).flags; if (noisy) l.flags.noise = true; });
-        SIM.xray(false); ST.shift().lastScan = Date.now(); ST.save();
+        SIM.xray(false); ST.sound.xrayOff(); ST.sound.gantryOff(2500); ST.shift().lastScan = Date.now(); ST.save();
         if (p.se.breath === 'insp' || p.se.breath === 'esp') say('Auto Voice: «Ya puede respirar».');
         SIM.note(run, `Serie ${p.i + 1} (${p.se.name}) adquirida${tI != null && p.start >= A.injStart ? ` a ${ST.fmt(p.start - A.injStart, 1)} s del inicio de la inyección` : ''}.`);
         paintSeries();
       };
       const startSeries = (p) => {
-        p.status = 'run'; p.start = A.t; const d = SIM.seriesDose(run, p.se); p.dur = d.t; p.end = A.t + d.t; SIM.xray(true);
+        p.status = 'run'; p.start = A.t; const d = SIM.seriesDose(run, p.se); p.dur = d.t; p.end = A.t + d.t; SIM.xray(true); ST.sound.gantryOn(p.se.rot); ST.sound.xrayOn();
         if (p.se.breath === 'insp') say('Auto Voice: «Coja aire… no respire, no se mueva».'); else if (p.se.breath === 'esp') say('Auto Voice: «Suelte el aire… no respire».'); else if (p.se.breath === 'notrague') say('«No trague saliva ni se mueva».');
         paintSeries();
       };
       // eventos interactivos
       const handleEvent = async (ev) => {
-        A.running = false; SIM.xray(false);
+        A.running = false; SIM.xray(false); ST.sound.xrayOff();
         const defs = {
           sensation: { title: 'El paciente habla por el intercomunicador', text: '«¡Noto muchísimo calor por todo el cuerpo y como si me estuviera orinando!»', multi: false, opts: [
             { t: 'Tranquilizarle: es una sensación normal y pasajera del contraste; seguimos', ok: true }, { t: 'Detener la inyección inmediatamente', ok: false }, { t: 'No contestar para que no se mueva', ok: false }], ra: 'RA1', ce: 'g' },
@@ -236,7 +236,7 @@
       let timer = null;
       const loop = () => { clearTimeout(timer); if (!A.running) return; timer = setTimeout(step, 100); };
       const step = async () => {
-        if (!$('#stage') || run.step !== 8) return;
+        if (!$('#stage') || (run.stepList[run.step] || {}).id !== 'adquisicion' || !document.body.contains(clock)) return;
         A.t += 0.1 * A.speed; const t = tInj();
         clock.textContent = t == null ? 'Antes de la inyección' : `T + ${ST.fmt(t, 1)} s`;
         // series en curso
@@ -248,7 +248,7 @@
           if (inj && inj.method !== 'fixed' && A.trigger == null && t >= inj.sp.monDelay) {
             const last = A.mon.length ? A.mon[A.mon.length - 1].t : -1e9;
             if (t - last >= inj.sp.interval) {
-              const hu = roiHU(t); A.mon.push({ t, hu }); A.nMon++; SIM.xray(true); setTimeout(() => SIM.xray(plan.some((p) => p.status === 'run')), 150);
+              const hu = roiHU(t); A.mon.push({ t, hu }); A.nMon++; SIM.xray(true); ST.sound.gantryOn(0.5); ST.sound.pulse(); ST.sound.gantryOff(4000); setTimeout(() => SIM.xray(plan.some((p) => p.status === 'run')), 150);
               const im = SIM.image(run, SIM.monSeries(run), inj.sp.scene, t); PH().draw(monCv, im, 400, 40);
               const ctx = monCv.getContext('2d'), k = monCv.width / PH().GRID; ctx.strokeStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(inj.sp.roi.x * k, inj.sp.roi.y * k, 4 * k * PH().GRID / 256, 0, 7); ctx.stroke(); ctx.fillStyle = '#ffd23f'; ctx.fillText(Math.round(hu) + ' UH', inj.sp.roi.x * k + 12, inj.sp.roi.y * k);
               paintPlot();
@@ -272,11 +272,11 @@
       };
       const doTrigger = (how) => {
         if (A.trigger != null) return; A.trigger = tInj(); SIM.note(run, `SmartPrep: disparo ${how === 'auto' ? 'automático' : how === 'tiempo' ? 'forzado por tiempo' : 'manual'} a ${ST.fmt(A.trigger, 1)} s (${Math.round(A.mon.length ? A.mon[A.mon.length - 1].hu : 0)} UH en la ROI).`);
-        say(`Disparo ${how === 'auto' ? 'automático (umbral alcanzado)' : how === 'tiempo' ? 'forzado: la monitorización ha superado el tiempo máximo' : 'manual'}. Moviendo la mesa a la posición de inicio…`);
+        say(`Disparo ${how === 'auto' ? 'automático (umbral alcanzado)' : how === 'tiempo' ? 'forzado: la monitorización ha superado el tiempo máximo' : 'manual'}. Moviendo la mesa a la posición de inicio…`); ST.sound.tableMove(1.0);
       };
       const startInjection = async () => {
         if (A.injStart != null) return;
-        A.injStart = A.t; A.running = true; say('Inyector en marcha. Temporizador iniciado.'); SIM.note(run, 'Inicio de la inyección.');
+        A.injStart = A.t; A.running = true; ST.sound.injector(); say('Inyector en marcha. Temporizador iniciado.'); SIM.note(run, 'Inicio de la inyección.');
         if (inj && inj.method === 'testbolus') { await testBolus(); }
         loop(); paintCtrls();
       };
@@ -295,7 +295,7 @@
         A.mon = []; A.injStart = A.t; say('Inyección diagnóstica en marcha.'); A.running = true;
       };
       const endExam = () => {
-        A.done = true; SIM.xray(false); clearTimeout(timer);
+        A.done = true; SIM.xray(false); ST.sound.xrayOff(); ST.sound.gantryOff(1200); clearTimeout(timer);
         A.series = plan.filter((p) => p.status === 'done').map((p) => ({ i: p.i, se: p.se, start: A.injStart == null || p.start < A.injStart ? null : p.start - A.injStart, levels: p.levels, tt: p.tt, late: p.late }));
         let dlp = 0, cmax = 0; for (const p of A.series) { const d = SIM.seriesDose(run, p.se); dlp += d.dlp; cmax = Math.max(cmax, d.ctdi); p.dose = d; }
         const mon = A.nMon * 0.68, scout = (Math.abs(s.scout.range[1] - s.scout.range[0]) / 10) * 0.05 * (s.scout.ma / 20) * s.scout.n;
@@ -322,7 +322,7 @@
       };
       paintSeries(); paintInj(); paintPlot(); paintCtrls();
       if (inj && inj.method !== 'fixed') { const im = SIM.image(run, SIM.monSeries(run), inj.sp.scene, null); PH().draw(monCv, im, 400, 40); }
-      SIM.put(stage, h('p', { class: 'lead' }, 'Adquiere las series. Las series con contraste se lanzan con el retardo programado o tras el disparo del SmartPrep. Atiende al paciente si te habla.'),
+      SIM.put(stage, h('p', { class: 'lead howto' }, 'Adquiere las series. Las series con contraste se lanzan con el retardo programado o tras el disparo del SmartPrep. Atiende al paciente si te habla.'),
         h('div', { class: 'acqgrid' },
           h('div', null, SIM.panel('Tiempo', clock, ctrls), SIM.panel('Series', prog), SIM.panel('Inyector', injBox)),
           h('div', null, SIM.panel(inj && inj.method !== 'fixed' ? 'Monitorización (ROI)' : 'Monitorización', monCv, plot)),
